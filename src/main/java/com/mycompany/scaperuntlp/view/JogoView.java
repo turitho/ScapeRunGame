@@ -1,6 +1,7 @@
 package com.mycompany.scaperuntlp.view;
 
 import com.mycompany.scaperuntlp.model.Jogador;
+import com.mycompany.scaperuntlp.model.Inimigo;
 import com.mycompany.scaperuntlp.model.MapaJogo;
 import com.mycompany.scaperuntlp.model.ObjetoMapa;
 import com.mycompany.scaperuntlp.model.TipoObjeto;
@@ -107,6 +108,11 @@ public class JogoView extends StackPane {
 
     public void desenhar(Jogador jogador, MapaJogo mapa,
             ObjetoMapa alvo, String mensagem) {
+        desenhar(jogador, mapa, alvo, mensagem, null);
+    }
+
+    public void desenhar(Jogador jogador, MapaJogo mapa,
+            ObjetoMapa alvo, String mensagem, Inimigo inimigo) {
         // Uma transformação 3D única é usada por paredes, móveis, chão
         // e movimento vertical do mouse: sem deslocamento artificial do horizonte.
         Camera camera = new Camera(jogador);
@@ -114,6 +120,15 @@ public class JogoView extends StackPane {
         renderizarParedes(mapa, camera);
         for (Peca peca : obterPecas(mapa)) {
             renderizarCaixa(peca, camera);
+        }
+        // O perseguidor é uma malha de caixa 3D, renderizada no mesmo espaço
+        // e submetida ao mesmo Z-buffer das paredes e dos móveis.
+        if (inimigo != null) {
+            double x = inimigo.getX(), y = inimigo.getY();
+            renderizarCaixa(new Peca(x - 0.23, y - 0.23, x + 0.23, y + 0.23,
+                    0, 1.82, 0x8D252B), camera);
+            renderizarCaixa(new Peca(x - 0.16, y - 0.16, x + 0.16, y + 0.16,
+                    1.82, 1.98, 0xC7B9A4), camera);
         }
 
         pixelWriter.setPixels(0, 0, larguraRender, alturaRender,
