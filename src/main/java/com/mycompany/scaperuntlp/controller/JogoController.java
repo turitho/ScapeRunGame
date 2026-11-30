@@ -1,6 +1,7 @@
 package com.mycompany.scaperuntlp.controller;
 
 import com.mycompany.scaperuntlp.model.Jogador;
+import com.mycompany.scaperuntlp.model.Inimigo;
 import com.mycompany.scaperuntlp.model.MapaJogo;
 import com.mycompany.scaperuntlp.model.ObjetoMapa;
 import com.mycompany.scaperuntlp.view.JogoView;
@@ -16,6 +17,8 @@ public class JogoController {
     private final InputController input = new InputController();
     private final Jogador jogador = new Jogador();
     private final MapaJogo mapa = new MapaJogo();
+    private final Inimigo inimigo = new Inimigo();
+    private final InimigoController inimigoController = new InimigoController(inimigo, jogador, mapa);
     private final JogadorController jogadorController = new JogadorController(jogador, mapa, input);
     private final JogoView view;
     private String mensagem = "";
@@ -59,6 +62,7 @@ public class JogoController {
                 // F3 troca a qualidade interna sem alterar o tamanho da janela.
                 if (input.consumirAcao(KeyCode.F3)) view.alternarQualidade();
                 jogadorController.atualizar(dt);
+                inimigoController.atualizar(dt);
 
                 String novidade = jogadorController.consumirMensagem();
                 if (!novidade.isEmpty()) {
@@ -76,7 +80,7 @@ public class JogoController {
                     inicioContagemFps = agora;
                 }
                 ObjetoMapa alvo = jogadorController.getAlvoInteracao();
-                view.desenhar(jogador, mapa, alvo, tempoMensagem > 0 ? mensagem : "");
+                view.desenhar(jogador, mapa, alvo, tempoMensagem > 0 ? mensagem : "", inimigo);
             }
         }.start();
     }
