@@ -1,139 +1,181 @@
 package com.mycompany.scaperuntlp.controller;
 
-import com.mycompany.scaperuntlp.model.Jogador;
-import com.mycompany.scaperuntlp.model.Inimigo;
-import com.mycompany.scaperuntlp.model.MapaJogo;
-import com.mycompany.scaperuntlp.model.ObjetoMapa;
+import com.mycompany.scaperuntlp.model.*;
 import com.mycompany.scaperuntlp.view.JogoView;
 import javafx.animation.AnimationTimer;
-import com.mycompany.scaperuntlp.prototipo.Renderizar;
+import javafx.beans.value.ChangeListener;
+import javafx.fxml.FXML;
 import javafx.scene.Scene;
-import javafx.scene.input.KeyCode;
+import javafx.scene.layout.VBox;
+import static javafx.scene.input.KeyCode.*;
 
-/** Mantém o ciclo de jogo no Controller existente (sem alterar o MVC). */
 public class JogoController {
-
-    private static final double SENSIBILIDADE_MOUSE_HORIZONTAL = 0.0025;
-    private static final double SENSIBILIDADE_MOUSE_VERTICAL = 0.0025;
-
+    @FXML private JogoView mundo;
+    @FXML private VBox pausa;
+    private final Navegador nav;
+    private final GameState estado;
     private final InputController input = new InputController();
-    private final Jogador jogador = new Jogador();
-    private final MapaJogo mapa = new MapaJogo();
-    private final Inimigo inimigo = new Inimigo();
+    private JogadorController movimento;
+    private InimigoController ia;
+    private double proximoRuido, fimCaptura;
+    private final com.mycompany.scaperuntlp.view.SomCasa som=new com.mycompany.scaperuntlp.view.SomCasa();
+    private static final javafx.scene.input.KeyCode[] NUMEROS =
+            {DIGIT1,DIGIT2,DIGIT3,DIGIT4,DIGIT5,DIGIT6,DIGIT7,DIGIT8,DIGIT9};
+    private static final javafx.scene.input.KeyCode[] NUMPAD =
+            {NUMPAD1,NUMPAD2,NUMPAD3,NUMPAD4,NUMPAD5,NUMPAD6,NUMPAD7,NUMPAD8,NUMPAD9};
+    private final ChangeListener<Boolean> foco = (obs, antes, ativo) -> {
+        if (!ativo) pausar();
+    };
+    private final AnimationTimer loop = new AnimationTimer() {
+        @Override public void handle(long agora) { quadro(agora); }
+    };
+    private Scene cena;
+    private long anterior, inicio;
+    private int quadros;
+    private boolean planta, ativo;
 
-    private final InimigoController inimigoController =
-            new InimigoController(inimigo, jogador, mapa);
-
-    private final JogadorController jogadorController =
-            new JogadorController(jogador, mapa, input);
-
-    private final JogoView view;
-
-    private String mensagem = "";
-    private double tempoMensagem;
-
-    private long inicioContagemFps;
-    private int quadrosNoIntervalo;
-
-    // Estado da lanterna
-    private boolean lanternaLigada = false;
-
-    public JogoController(JogoView view) {
-        this.view = view;
+    public JogoController(Navegador nav) {
+        this.nav = nav;
+        estado = nav.partida;
+        movimento = new JogadorController(estado.jogador, estado.mapa, input);
+        ia = new InimigoController(estado.inimigo, estado.jogador, estado.mapa);
     }
 
-    public void iniciar(Scene cena) {
-
+    void iniciar(Scene cena) {
+        this.cena = cena;
+        som.iniciar();
         input.conectar(cena);
+        nav.palco.focusedProperty().addListener(foco);
+        mundo.desenhar(estado, null, false);
+        retomar();
+    }
 
-        view.desenhar(jogador, mapa, null, "");
+    private void suspender() {
+        som.ativar(false);
+        ativo = false;
+        loop.stop();
+        input.ativar(false);
+    }
 
-        new AnimationTimer() {
-            private long anterior;
+    void encerrar() {
+        som.close();
+        suspender();
+        nav.palco.focusedProperty().removeListener(foco);
+    }
 
-            @Override
-            public void handle(long agora) {
+    void pausar() {
+        if (!ativo || fimCaptura>0) return;
+        suspender();
+        pausa.setVisible(true);
+    }
 
-                if (anterior == 0) {
-                    anterior = agora;
-                    return;
-                }
+    @FXML void retomar() {
+        if (nav.palco.getScene() != cena) nav.palco.setScene(cena);
+        pausa.setVisible(false);
+        mundo.requestFocus();
+        input.ativar(true);
+        anterior = inicio = quadros = 0;
+        som.ativar(true);
+        ativo = true;
+        loop.start();
+    }
 
-                double dt = Math.min(
-                        (agora - anterior) / 1_000_000_000.0, 0.05
-                );
+    @FXML private void desistir() { nav.concluir(Resultado.Fim.DESISTENCIA); }
+    @FXML private void inventario() { suspender(); nav.inventario(); }
+    @FXML private void loja() { suspender(); nav.loja(); }
 
-                anterior = agora;
-
-                double deltaMouseX = input.consumirMovimentoMouseX();
-                double deltaMouseY = input.consumirMovimentoMouseY();
-
-                if (!jogador.isEscondido()) {
-                    jogador.girar(
-                            deltaMouseX * SENSIBILIDADE_MOUSE_HORIZONTAL
-                    );
-
-                    jogador.inclinar(
-                            -deltaMouseY * SENSIBILIDADE_MOUSE_VERTICAL
-                    );
-                }
-
-                if (input.consumirInteracao()) {
-                    jogadorController.interagir();
-                }
-
-                if (input.consumirAcao(KeyCode.F)) {
-                    jogadorController.fecharArmario();
-                }
-
-                // Q liga e desliga a lanterna
-                if (input.consumirAcao(KeyCode.Q)) {
-                    lanternaLigada = !lanternaLigada;
-                    view.alternarLanterna();
-                }
-
-                // F3 troca a qualidade interna
-                if (input.consumirAcao(KeyCode.F3)) {
-                    view.alternarQualidade();
-                }
-
-                jogadorController.atualizar(dt);
-                inimigoController.atualizar(dt);
-
-                String novidade = jogadorController.consumirMensagem();
-
-                if (!novidade.isEmpty()) {
-                    mensagem = novidade;
-                    tempoMensagem = 3.0;
-                }
-
-                tempoMensagem = Math.max(0, tempoMensagem - dt);
-
-                if (inicioContagemFps == 0) {
-                    inicioContagemFps = agora;
-                }
-
-                quadrosNoIntervalo++;
-
-                double segundos =
-                        (agora - inicioContagemFps) / 1_000_000_000.0;
-
-                if (segundos >= 0.6) {
-                    view.atualizarFps(quadrosNoIntervalo / segundos);
-                    quadrosNoIntervalo = 0;
-                    inicioContagemFps = agora;
-                }
-
-                ObjetoMapa alvo = jogadorController.getAlvoInteracao();
-
-                view.desenhar(
-                        jogador,
-                        mapa,
-                        alvo,
-                        tempoMensagem > 0 ? mensagem : "",
-                        inimigo
-                );
+    private void quadro(long agora) {
+        if (!ativo) return;
+        if (anterior == 0) { anterior = inicio = agora; return; }
+        double dt = (agora - anterior) / 1e9;
+        anterior = agora;
+        if(fimCaptura>0){
+            fimCaptura-=dt;
+            mundo.captura(Math.max(0,fimCaptura));
+            if(fimCaptura<=0) nav.concluir(Resultado.Fim.CAPTURA);
+            return;
+        }
+        if(input.consumirAcao(V)) estado.avisar(som.alternar()?"Som ligado":"Som desligado");
+        if(input.consumirAcao(F2)) mundo.diagnostico();
+        if (input.consumirAcao(ESCAPE)) { pausar(); return; }
+        if (input.consumirAcao(I)) { inventario(); return; }
+        if (input.consumirAcao(L)) { loja(); return; }
+        if (input.consumirAcao(M)) planta = !planta;
+        if (input.consumirAcao(Q)) mundo.alternarLanterna();
+        if (input.consumirAcao(F3)) { mundo.alternarQualidade(); estado.avisar(mundo.qualidade()); }
+        estado.avancar(dt);
+        if (estado.resultado() != null) { nav.concluir(estado.resultado().fim()); return; }
+        Jogador j = estado.jogador;
+        double dx = input.consumirMovimentoMouseX(), dy = input.consumirMovimentoMouseY();
+        boolean usar = input.consumirInteracao(), espaco = input.consumirAcao(SPACE);
+        boolean fechar = input.consumirAcao(F);
+        boolean moeda=input.consumirAcao(R), furtivo=input.pressionada(CONTROL);
+        if(usar || fechar) som.ranger();
+        int numero = 0;
+        for (int k=0; k<9; k++)
+            if (input.consumirAcao(NUMEROS[k]) | input.consumirAcao(NUMPAD[k])) numero = k+1;
+        MapaJogo anteriorMapa = estado.mapa;
+        if (estado.painel()!=null) {
+            if (usar) estado.fecharPainel();
+            else if (numero != 0) estado.digitar(numero);
+            if (estado.ouvir()) ia.investigar(j.getX(),j.getY());
+        } else if (estado.reparando()) {
+            if (usar) estado.cancelarReparo();
+            else if (espaco && estado.testarReparo()) ia.investigar(j.getX(),j.getY());
+        } else {
+            if (!j.isEscondido()) {
+                j.girar(dx * .0025);
+                j.inclinar(-dy * .0025);
             }
-        }.start();
+            double x = j.getX(), y = j.getY();
+            boolean andando=input.pressionada(W)||input.pressionada(A)||input.pressionada(S)||input.pressionada(D)
+                    ||input.pressionada(UP)||input.pressionada(DOWN)||input.pressionada(LEFT)||input.pressionada(RIGHT);
+            boolean corrida = estado.correr(andando && !furtivo && input.pressionada(SHIFT) && !j.isEscondido(),dt);
+            if(moeda && !j.isEscondido()){
+                double[] alvo=estado.distrair();
+                if(alvo!=null){
+                    som.metal();
+                    if(estado.inimigoPresente() && estado.inimigo.getEstado()!=Inimigo.Estado.PERSEGUINDO)
+                        ia.investigar(alvo[0],alvo[1]);
+                }
+            }
+            movimento.atualizar(Math.min(dt, .1) * (corrida ? 1.48 : furtivo ? .52 : 1));
+            proximoRuido -= dt;
+            if (corrida && (x!=j.getX() || y!=j.getY()) && proximoRuido<=0 && estado.inimigoPresente()) {
+                proximoRuido = 1;
+                if (ia.distanciaJogador()<16) ia.investigar(j.getX(),j.getY());
+            }
+            if (usar) {
+                var alvo = movimento.getAlvoInteracao();
+                if (j.isEscondido() || (alvo != null && (alvo.getTipo() == TipoObjeto.ARMARIO
+                        || alvo.getTipo() == TipoObjeto.CAMA))) movimento.interagir();
+                else estado.interagir(alvo);
+                planta = false;
+            }
+            if (fechar) movimento.fecharArmario();
+            String msg = movimento.consumirMensagem();
+            if (!msg.isEmpty()) estado.avisar(msg);
+        }
+        if (estado.noFinal()) { nav.desafio(); return; }
+        if (anteriorMapa != estado.mapa) {
+            movimento = new JogadorController(j,estado.mapa,input);
+            ia = new InimigoController(estado.inimigo,j,estado.mapa);
+            ia.investigar(j.getX(),j.getY());
+        }
+        if (estado.inimigoPresente()) ia.atualizar(Math.min(dt,.1),mundo.iluminado(),furtivo);
+        var i=estado.inimigo;
+        som.atualizar(estado.inimigoPresente()?ia.distanciaJogador():30,
+                Math.atan2(i.getY()-j.getY(),i.getX()-j.getX())-j.getAngulo(),(int)(i.passos()/Math.PI));
+        if (estado.inimigoPresente() && ia.alcancou()) {
+            if (estado.capturar()) ia.afastar();
+            else { som.captura(); fimCaptura=.84; return; }
+        }
+        quadros++;
+        if (agora - inicio >= 600_000_000) {
+            mundo.atualizarFps(quadros * 1e9 / (agora - inicio));
+            inicio = agora;
+            quadros = 0;
+        }
+        mundo.desenhar(estado, movimento.getAlvoInteracao(), planta);
     }
 }

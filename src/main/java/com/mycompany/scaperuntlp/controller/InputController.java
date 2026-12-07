@@ -19,7 +19,7 @@ public class InputController {
 
     private Scene cena;
     private Robot robo;
-    private boolean mouseCapturado;
+    private boolean mouseCapturado, ativo;
     private double movimentoMouseX;
     private double movimentoMouseY;
 
@@ -27,13 +27,15 @@ public class InputController {
         this.cena = cena;
         this.robo = new Robot();
 
-        cena.addEventHandler(KeyEvent.KEY_PRESSED, evento -> {
+        cena.addEventFilter(KeyEvent.KEY_PRESSED, evento -> {
+            if (!ativo) return;
             KeyCode tecla = evento.getCode();
             if (pressionadas.add(tecla)) {
                 acoesPendentes.add(tecla);
             }
             if (tecla == KeyCode.ESCAPE) {
                 soltarMouse();
+                evento.consume();
             }
         });
 
@@ -42,7 +44,7 @@ public class InputController {
 
         // Clique esquerdo captura o mouse para olhar continuamente.
         cena.addEventHandler(MouseEvent.MOUSE_PRESSED, evento -> {
-            if (evento.getButton() == MouseButton.PRIMARY) {
+            if (ativo && evento.getButton() == MouseButton.PRIMARY) {
                 capturarMouse();
             }
         });
@@ -51,14 +53,6 @@ public class InputController {
         cena.addEventHandler(MouseEvent.MOUSE_MOVED, this::registrarMovimentoMouse);
         cena.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::registrarMovimentoMouse);
 
-        if (cena.getWindow() != null) {
-            cena.getWindow().focusedProperty().addListener((obs, antes, focado) -> {
-                if (!focado) {
-                    limpar();
-                    soltarMouse();
-                }
-            });
-        }
     }
 
     private void registrarMovimentoMouse(MouseEvent evento) {
@@ -78,6 +72,12 @@ public class InputController {
         movimentoMouseX += deltaX;
         movimentoMouseY += deltaY;
         centralizarMouse();
+    }
+
+    public void ativar(boolean ativo) {
+        this.ativo = ativo;
+        limpar();
+        if (ativo) capturarMouse(); else soltarMouse();
     }
 
     public void capturarMouse() {

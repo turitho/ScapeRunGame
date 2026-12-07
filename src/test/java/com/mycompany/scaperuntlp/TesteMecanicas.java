@@ -25,14 +25,14 @@ public class TesteMecanicas {
         InputController input = new InputController();
         JogadorController controles = new JogadorController(jogador, mapa, input);
 
-        exigir(mapa.getObjetos().size() == 13, "Mapa conserva os 13 móveis");
+        exigir(mapa.getObjetos().size() > 40, "Móveis e objetivos da casa");
         exigir(mapa.livreParaCirculo(3.5, 3.5, 0.2), "Spawn liberado");
         exigir(!mapa.livreParaCirculo(0.95, 3.5, 0.2), "Parede bloqueia");
-        exigir(!mapa.livreParaCirculo(6.5, 6.5, 0.2), "Mesa bloqueia");
+        exigir(!mapa.livreParaCirculo(3.5, 8.5, 0.2), "Mesa bloqueia");
         exigir(!mapa.livreParaCirculo(12.5, 6.2, 0.2), "Cama longa bloqueia");
 
         // A altura foi reduzida para proporções plausíveis.
-        exigir(mapa.objetoEm(6, 6).getAlturaRelativa() < 0.40, "Mesa é baixa");
+        exigir(mapa.objetoEm(3, 8).getAlturaRelativa() < 0.40, "Mesa é baixa");
         exigir(mapa.objetoEm(12, 5).getAlturaRelativa() < 0.30, "Cama é baixa");
         exigir(mapa.objetoEm(16, 20).getAlturaRelativa() < 0.90, "Armário menor");
 
@@ -70,18 +70,18 @@ public class TesteMecanicas {
         exigir(controles.getAlvoInteracao() != armario,
                 "Interação do armário somente pelo lado da porta");
 
-        ObjetoMapa cama = mapa.objetoEm(31, 27);
+        ObjetoMapa cama = mapa.objetoEm(35, 18);
         exigir(cama.getRotacao() == 90, "Cama girada");
         exigir(cama.getLarguraNoMundo() > cama.getProfundidadeNoMundo(),
                 "Rotação troca as dimensões horizontais");
-        ObjetoMapa estante = mapa.objetoEm(11, 15);
+        ObjetoMapa estante = mapa.objetoEm(10, 16);
         estante.setAlturaRelativa(0.68);
         exigir(proximo(estante.getAlturaRelativa(), 0.68), "Altura ajustável");
 
         // Colisão contínua com subpassos.
-        jogador.posicionar(5.30, 6.50, 0);
-        controles.moverComColisao(3, 0);
-        exigir(jogador.getX() < 6.0, "Movimento rápido não atravessa mesa");
+        jogador.posicionar(3.5,7.30,Math.PI/2);
+        controles.moverComColisao(0, 3);
+        exigir(jogador.getY() < 8.0, "Movimento rápido não atravessa mesa");
 
         // Exercita a rasterização de móveis e de esconderijo (não testa a GPU).
         JogoView view = new JogoView();

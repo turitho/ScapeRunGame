@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.MenuController" alignment="CENTER" spacing="16">
+    <Label text="CRÉDITOS" styleClass="destaque"/>
+    <Label text="Scape Run" styleClass="titulo"/>
+    <Label text="A última noite"/>
+    <Region prefHeight="12"/>
+    <Label text="DESENVOLVIMENTO" styleClass="destaque"/>
+    <Label text="Luiz Felipe   •   Luiz Flávio   •   Samuel   •   Arthur Gomes" styleClass="item"/>
+    <Label text="IFMS   /   Campus Campo Grande   /   TLP2"/>
+    <Region prefHeight="12"/>
+    <Label text="TECNOLOGIAS" styleClass="destaque"/>
+    <Label text="Java   •   JavaFX   •   FXML   •   Maven   •   PostgreSQL   •   JDBC"/>
+    <Button text="Voltar ao menu" onAction="#voltar" cancelButton="true"/>
+</VBox>

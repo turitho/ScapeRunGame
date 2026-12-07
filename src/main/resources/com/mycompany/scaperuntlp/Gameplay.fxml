@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<StackPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.JogoController" >
+    <JogoView fx:id="mundo" focusTraversable="true"/>
+    <VBox fx:id="pausa" visible="false" alignment="CENTER" spacing="14" styleClass="pausa" maxWidth="530" maxHeight="535">
+        <Label text="Partida pausada" styleClass="painel"/>
+        <Label text="Shift  correr     •     Ctrl  andar em silêncio     •     R  lançar moeda" styleClass="legenda"/>
+        <Label text="Q  lanterna     •     E  usar     •     M  planta     •     V  som" styleClass="legenda"/>
+        <Label text="F2  FPS     •     F3  qualidade     •     I  inventário     •     L  loja" styleClass="legenda"/>
+        <Button text="Retomar" onAction="#retomar" styleClass="principal" maxWidth="300" cancelButton="true"/>
+        <Button text="Inventário" onAction="#inventario" maxWidth="300"/>
+        <Button text="Loja" onAction="#loja" maxWidth="300"/>
+        <Button text="Encerrar partida e ver upgrades" onAction="#desistir" maxWidth="300"/>
+    </VBox>
+</StackPane>

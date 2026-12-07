@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.FalhaController" alignment="CENTER" spacing="16">
+    <Label text="Não foi possível salvar" styleClass="titulo"/>
+    <Label fx:id="detalhe"/>
+    <Label text="O resultado continua disponível. Corrija a conexão e tente novamente."/>
+    <Button text="Tentar salvar novamente" onAction="#repetir" styleClass="principal"/>
+    <Button text="Descartar resultado e voltar ao menu" onAction="#descartar"/>
+</VBox>

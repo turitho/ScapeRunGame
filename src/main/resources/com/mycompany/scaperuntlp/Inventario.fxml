@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.InventarioController" alignment="CENTER" spacing="16">
+    <Label text="PARTIDA PAUSADA" styleClass="destaque"/>
+    <Label text="Inventário" styleClass="painel"/>
+    <Label fx:id="saldo"/>
+    <ListView fx:id="itens" prefHeight="225" maxWidth="420"/>
+    <Button text="Fechar" onAction="#fechar" cancelButton="true" styleClass="principal"/>
+</VBox>

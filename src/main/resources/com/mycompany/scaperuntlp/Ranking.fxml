@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.RankingController" alignment="CENTER" spacing="16">
+    <Label text="OS DEZ MELHORES PERFIS" styleClass="destaque"/>
+    <Label text="Ranking" styleClass="titulo"/>
+    <Label text="Maior placar em uma partida. Em caso de empate, mais fugas e depois ordem alfabética."/>
+    <TableView fx:id="tabela" maxWidth="761" prefHeight="366" minHeight="366">
+        <columns>
+            <TableColumn fx:id="nome" text="Jogador" prefWidth="300" sortable="false" reorderable="false"/>
+            <TableColumn fx:id="recorde" text="Recorde" prefWidth="150" sortable="false" reorderable="false"/>
+            <TableColumn fx:id="fugas" text="Fugas" prefWidth="150" sortable="false" reorderable="false"/>
+            <TableColumn fx:id="partidas" text="Partidas" prefWidth="155" sortable="false" reorderable="false"/>
+        </columns>
+    </TableView>
+    <HBox alignment="CENTER" spacing="15">
+        <Button text="Voltar ao menu" onAction="#voltar" cancelButton="true"/>
+        <Button fx:id="exportar" text="Exportar CSV" onAction="#exportar" styleClass="principal"/>
+    </HBox>
+</VBox>

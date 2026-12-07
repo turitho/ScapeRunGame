@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.MenuController" alignment="CENTER" spacing="16">
+    <Label text="GUIA DE SOBREVIVÊNCIA" styleClass="destaque"/>
+    <Label text="Como jogar" styleClass="titulo"/>
+    <VBox maxWidth="768" spacing="12" styleClass="linha">
+        <Label text="01    /    Investigue os dois andares" styleClass="item"/>
+        <Label text="Use WASD ou setas e mouse. Shift corre e faz barulho. E lê diários, abre cofres e usa escadas. Combine os números do diário com a regra do cofre. Digite de 1 a 9. Um erro atrai o perseguidor." wrapText="true"/>
+        <Label text="02    /    Ligue os geradores" styleClass="item"/>
+        <Label text="Pressione E perto de um gerador vermelho. Aperte Espaço duas vezes, uma em cada faixa verde. Erros atraem o perseguidor. E cancela sem gastar o fusível." wrapText="true"/>
+        <Label text="03    /    Destranque a garagem" styleClass="item"/>
+        <Label text="Quando os três geradores estiverem ligados, procure a saída branca na planta. Use E no painel e decifre as três sequências com as pistas dos bilhetes." wrapText="true"/>
+        <Label text="Ctrl reduz o ruído. Apague a lanterna para reduzir a distância de detecção. R lança uma moeda para distrair o inimigo antes da perseguição. Use E na cama ou duas vezes no armário para se esconder." wrapText="true"/>
+    </VBox>
+    <Label text="M  Planta     •     Q  Lanterna     •     L  Loja     •     I  Inventário     •     V  Som     •     Esc  Pausa" styleClass="destaque"/>
+    <Button text="Voltar ao menu" onAction="#voltar" cancelButton="true"/>
+</VBox>

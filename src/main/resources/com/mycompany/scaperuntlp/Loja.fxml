@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.LojaController" alignment="CENTER" spacing="16">
+    <Label text="PARTIDA PAUSADA" styleClass="destaque"/>
+    <Label text="Loja" styleClass="titulo"/>
+    <Label fx:id="saldo"/>
+    <VBox fx:id="lista" spacing="12" maxWidth="800"/>
+    <Label text="Procure moedas nas mesas e estantes ou repare geradores." styleClass="legenda"/>
+    <Button text="Voltar à partida" onAction="#voltar" cancelButton="true" styleClass="principal"/>
+</VBox>

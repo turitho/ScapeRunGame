@@ -6,7 +6,7 @@ import com.mycompany.scaperuntlp.model.ObjetoMapa;
 import com.mycompany.scaperuntlp.model.TipoObjeto;
 import javafx.scene.input.KeyCode;
 
-/** Movimentação, colisão circular e interações sem energia/inventário. */
+/** Movimentação, colisão circular e interações com móveis. */
 public class JogadorController {
     public static final double RAIO_JOGADOR = 0.20;
     private static final double DISTANCIA_INTERACAO = 1.55;
@@ -77,7 +77,7 @@ public class JogadorController {
         }
     }
 
-    /** E abre, entra ou sai do armário; em outros móveis, apenas examina. */
+    /** E abre, entra ou sai do armário; também permite esconder-se sob uma cama. */
     public void interagir() {
         if (jogador.isEscondido()) {
             sairDoArmario();
@@ -102,7 +102,8 @@ public class JogadorController {
                 mensagem = "Você examinou a estante.";
                 break;
             case CAMA:
-                mensagem = "Você examinou a cama.";
+                jogador.entrarNoArmario(alvo, jogador.getX(), jogador.getY());
+                mensagem = "Você está debaixo da cama.";
                 break;
             default:
                 break;
@@ -112,7 +113,7 @@ public class JogadorController {
     /** F fecha apenas armários que estejam abertos e vazios. */
     public void fecharArmario() {
         if (jogador.isEscondido()) {
-            mensagem = "Saia do armário para fechar a porta.";
+            mensagem = "Saia do esconderijo primeiro.";
             return;
         }
         ObjetoMapa alvo = getAlvoInteracao();
@@ -199,6 +200,6 @@ public class JogadorController {
             return;
         }
         jogador.sairDoArmario();
-        mensagem = "Você saiu do armário.";
+        mensagem = "Você saiu do esconderijo.";
     }
 }

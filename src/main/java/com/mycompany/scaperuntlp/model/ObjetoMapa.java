@@ -5,6 +5,10 @@ public class ObjetoMapa {
 
     public enum EstadoArmario { FECHADO, ABERTO, OCUPADO }
 
+    private boolean utilizado;
+    public boolean utilizado() { return utilizado; }
+    public void usar() { utilizado = true; }
+
     private final TipoObjeto tipo;
     private final int x;
     private final int y;
