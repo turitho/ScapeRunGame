@@ -6,7 +6,7 @@ import com.mycompany.scaperuntlp.model.MapaJogo;
 public class InimigoController {
  private static final double RAIO=0.22;
  private final Inimigo inimigo; private final Jogador jogador; private final MapaJogo mapa;
- private final double[][] rota={{12.5,3.5},{17.5,3.5},{17.5,7.5},{12.5,7.5}};
+ private final double[][] rota={{8.5,3.5},{12.5,3.5},{12.5,7.5},{8.5,7.5}};
  private int ponto; private double ultimaX,ultimaY,tempoBusca;
  public InimigoController(Inimigo i,Jogador j,MapaJogo m){inimigo=i;jogador=j;mapa=m;inimigo.setDestino(rota[0][0],rota[0][1]);ultimaX=j.getX();ultimaY=j.getY();}
  public void atualizar(double dt){

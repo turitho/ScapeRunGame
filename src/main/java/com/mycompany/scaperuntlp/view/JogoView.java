@@ -16,6 +16,11 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
+import javafx.scene.paint.RadialGradient;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.Stop;
+
+
 
 /**
  * View em primeira pessoa com projeção 3D e teste de profundidade.
@@ -24,8 +29,7 @@ import javafx.scene.text.Font;
  * Isso evita faces gigantes/triângulos esticados ao olhar para baixo perto
  * de um móvel, sem remover o movimento vertical da câmera.
  */
-public class JogoView extends StackPane {
-
+public class JogoView extends StackPane {    
     private static final int LARGURA_TELA = 960;
     private static final int ALTURA_TELA = 640;
     private static final double FOV = Math.toRadians(65);
@@ -62,6 +66,8 @@ public class JogoView extends StackPane {
     private int[] pixels;
     private float[] profundidades;
     private double fpsAtual;
+    // Controle da lanterna
+    private boolean lanternaLigada = false;
 
     // Objetos imutaveis entre alteracoes do mapa: evitamos recriar suas caixas.
     private MapaJogo mapaCacheObjetos;
@@ -86,6 +92,11 @@ public class JogoView extends StackPane {
     public void alternarQualidade() {
         ajustarQualidade((indiceQualidade + 1) % QUALIDADES.length);
     }
+    
+    public void alternarLanterna() {
+    lanternaLigada = !lanternaLigada;
+    }
+
 
     public void atualizarFps(double fps) {
         this.fpsAtual = fps;
@@ -132,9 +143,60 @@ public class JogoView extends StackPane {
         }
 
         pixelWriter.setPixels(0, 0, larguraRender, alturaRender,
-                PixelFormat.getIntArgbPreInstance(), pixels, 0, larguraRender);
+        PixelFormat.getIntArgbPreInstance(), pixels, 0, larguraRender);
+
         gc.drawImage(quadro, 0, 0, LARGURA_TELA, ALTURA_TELA);
-        desenharHud(jogador, alvo, mensagem);
+
+        // ESCURIDÃO E LANTERNA
+        if (!lanternaLigada) {
+
+            // Lanterna desligada: 85% de escuridão
+            gc.setFill(Color.rgb(0, 0, 0, 0.85));
+
+            gc.fillRect(
+                    0,
+                    0,
+                    LARGURA_TELA,
+                    ALTURA_TELA
+            );
+
+        } else {
+
+            // Centro da iluminação
+            double centroX = LARGURA_TELA / 2.0;
+            double centroY = ALTURA_TELA / 2.0 + 480;
+
+            // Tamanho da iluminação
+            double raioLuz = 600;
+
+            RadialGradient luz = new RadialGradient(
+                    0,
+                    0,
+                    centroX,
+                    centroY,
+                    raioLuz,
+                    false,
+                    CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.rgb(0, 0, 0, 0.0)),
+                    new Stop(0.50, Color.rgb(0, 0, 0, 0.10)),
+                    new Stop(0.75, Color.rgb(0, 0, 0, 0.30)),
+                    new Stop(0.90, Color.rgb(0, 0, 0, 0.58)),
+                    new Stop(1.0, Color.rgb(0, 0, 0, 0.85))
+            );
+
+            gc.setFill(luz);
+
+            gc.fillRect(
+                    0,
+                    0,
+                    LARGURA_TELA,
+                    ALTURA_TELA
+            );
+}
+
+// HUD permanece visível
+desenharHud(jogador, alvo, mensagem);
+
     }
 
     /**
@@ -616,7 +678,7 @@ public class JogoView extends StackPane {
         gc.fillRect(0, 0, LARGURA_TELA, 43);
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Arial", 15));
-        gc.fillText("WASD/setas mover   Mouse olhar   E interagir   F fechar   F3 qualidade   Esc soltar", 12, 26);
+        gc.fillText("WASD mover   Mouse olhar   E interagir   F fechar   Q lanterna   F3 qualidade   Esc soltar", 12, 26);
 
         if (jogador.isEscondido()) {
             textoCentral("DENTRO DO ARMÁRIO — E para sair", ALTURA_TELA - 38);
