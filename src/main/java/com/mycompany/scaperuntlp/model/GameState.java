@@ -3,7 +3,6 @@ package com.mycompany.scaperuntlp.model;
 import java.util.*;
 import static com.mycompany.scaperuntlp.model.Resultado.Fim;
 
-/** Regras de uma partida. O perfil recebido é imutável e só muda entre partidas. */
 public class GameState {
     public final MapaJogo terreo = new MapaJogo(), superior = new MapaJogo(true);
     public MapaJogo mapa = terreo;
@@ -63,12 +62,38 @@ public class GameState {
     private int placar, moedas, fusiveis, geradores, acertos, pistas;
     private double restante, duracao, fase, avisoTempo;
     private String aviso = "";
+    public enum Reparo { OFICINA, BIBLIOTECA, MOTOR }
+    private final List<Integer> chaves = new ArrayList<>(List.of(1,2,3));
+    private static final List<String> SIMBOLOS = List.of("Lua","Sol","Olho");
+    private double rotacao;
+    private boolean notaLida;
+    public double rotacao(){ return rotacao; }
+    public String nota(){
+        return String.join(" → ",chaves.stream().map(n -> SIMBOLOS.get(n-1)).toList());
+    }
+    public Reparo tipoReparo(){
+        if(reparo==null) return null;
+        if(mapa.superior) return Reparo.MOTOR;
+        return mapa.sala(reparo.getX(),reparo.getY())==3 ? Reparo.BIBLIOTECA : Reparo.OFICINA;
+    }
+    public boolean chave(int numero){
+        if(tipoReparo()!=Reparo.BIBLIOTECA || numero<1 || numero>3)return false;
+        if(chaves.get(acertos)!=numero){acertos=0;return true;}
+        if(++acertos==3)concluirReparo();
+        return false;
+    }
+    public void acelerar(boolean ligado,double dt){
+        if(tipoReparo()!=Reparo.MOTOR)return;
+        rotacao=Math.max(0,Math.min(1,rotacao+(ligado?.24:-.29)*dt));
+        if(rotacao>=1)concluirReparo();
+    }
     private ObjetoMapa reparo;
     private Resultado resultado;
     private boolean noFinal;
 
     public GameState(Perfil perfil) {
         this.perfil = perfil;
+        Collections.shuffle(chaves);
         jogador.aplicarPerfil(perfil);
         inimigo.configurar(perfil.dificuldade());
         puzzle = new Puzzle(perfil.dificuldade());
@@ -97,7 +122,6 @@ public class GameState {
         return corre;
     }
 
-    /** A moeda para no último trecho desobstruído à frente. */
     public double[] distrair(){
         if (moedas==0 || jogador.isEscondido() || resultado!=null){
             avisar("Você precisa de uma moeda e espaço para lançar.");
@@ -168,6 +192,7 @@ public class GameState {
             return;
         }
         switch (alvo.getTipo()) {
+            case PORTA_PRINCIPAL -> avisar("Trancada por fora. A saída fica na garagem.");
             case ESCADA -> escada(alvo);
             case COFRE -> {
                 Cofre c = cofres.stream().filter(k -> k.caixa == alvo).findFirst().orElseThrow();
@@ -179,7 +204,12 @@ public class GameState {
                 Cofre c = cofres.stream().filter(k -> k.bilhete == alvo).findFirst().orElseThrow();
                 alvo.usar();
                 String pista = puzzle.pista(pistas++);
-                itens.add("Bilhete   •   " + pista);
+                itens.add(c.origem + "   •   " + pista);
+                itens.add(switch(cofres.indexOf(c)){
+                    case 0 -> "03h17   A luz caiu. Ele ainda está lá em cima.";
+                    case 1 -> "03h21   Ele para para ouvir cada porta.";
+                    default -> "03h29   As três marcas abrem a garagem.";
+                });
                 itens.add(c.destino + "  •  " + c.pista);
                 placar += 20;
                 moedas += 5;
@@ -190,6 +220,10 @@ public class GameState {
                 placar += 40;
                 moedas += 3;
                 avisar("Você encontrou 3 moedas na estante.");
+            }
+            case ANOTACAO -> {
+                if(!notaLida){itens.add("Circuitos da biblioteca • "+nota());notaLida=true;}
+                avisar("Ordem dos circuitos • "+nota());
             }
             case GERADOR -> {
                 if (fusiveis == 0) { avisar("Encontre um diário e resolva o enigma do cofre."); return; }
@@ -210,11 +244,10 @@ public class GameState {
         }
     }
 
-    public void cancelarReparo() { reparo = null; acertos = 0; }
+    public void cancelarReparo() { reparo = null; acertos = 0; rotacao=0; }
 
-    /** Retorna true quando um erro produz barulho e atrai o perseguidor. */
     public boolean testarReparo() {
-        if (!reparando() || resultado != null) return false;
+        if (tipoReparo()!=Reparo.OFICINA || resultado != null) return false;
         if (Math.abs(marcador() - centro()) > faixa() / 2) {
             acertos = 0;
             avisar("O barulho chamou a atenção do perseguidor!");

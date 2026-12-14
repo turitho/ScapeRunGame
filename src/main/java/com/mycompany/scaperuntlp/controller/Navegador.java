@@ -13,10 +13,12 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.*;
 
-/** O Stage principal troca de cena. Loja e inventário suspendem a mesma partida. */
 public final class Navegador {
     final Stage palco;
     Perfil perfil;
+    boolean hudAmpliado;
+    double volume=75;
+    boolean mudo;
     GameState partida;
     private JogoController jogo;
     private BossController boss;
@@ -118,7 +120,7 @@ public final class Navegador {
                 if (perfil.id() != 0) perfil = new PartidaDAO().salvar(perfil, r);
                 else {
                     perfil = new Perfil(0, perfil.nome(), perfil.pontos() + r.pontos(),
-                            perfil.vitorias() + (fim == Resultado.Fim.FUGA ? 1 : 0), perfil.niveis());
+                            perfil.vitorias() + (r.fim() == Resultado.Fim.FUGA ? 1 : 0), perfil.niveis());
                     treino.put(perfil.nome(), perfil);
                 }
                 salvo = true;
@@ -150,7 +152,7 @@ public final class Navegador {
         preparado = false;
         String codigo = Objects.toString(e.getSQLState(), "");
         if (codigo.startsWith("28")) return "Verifique usuário e senha no banco.properties.";
-        if (codigo.equals("3D000")) return "Crie o banco scaperun no PostgreSQL.";
+        if (codigo.equals("3D000") || codigo.equals("42501")) return "Confira o usuário e as permissões. Veja a instalação do banco no README.";
         if (codigo.startsWith("08")) return "Confira o PostgreSQL, a porta e o arquivo banco.properties.";
         return "Falha no PostgreSQL (" + codigo + "). Confira o banco e as permissões.";
     }

@@ -14,7 +14,7 @@ public class MenuController {
     public MenuController(Navegador nav) { this.nav = nav; }
 
     @FXML private void initialize() {
-        if (nav.perfil != null) {
+        if (nome != null && nav.perfil != null) {
             nome.setText(nav.perfil.nome());
             treino.setSelected(nav.perfil.id() == 0);
         }

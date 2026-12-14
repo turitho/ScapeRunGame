@@ -1,0 +1,9 @@
+\set ON_ERROR_STOP on
+SELECT 'CREATE DATABASE scaperun' WHERE NOT EXISTS (
+    SELECT 1 FROM pg_database WHERE datname = 'scaperun'
+) \gexec
+\connect scaperun
+BEGIN;
+SELECT pg_advisory_xact_lock(71634209);
+\ir ../src/main/resources/schema.sql
+COMMIT;

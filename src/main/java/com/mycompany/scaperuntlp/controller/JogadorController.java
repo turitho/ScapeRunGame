@@ -6,7 +6,6 @@ import com.mycompany.scaperuntlp.model.ObjetoMapa;
 import com.mycompany.scaperuntlp.model.TipoObjeto;
 import javafx.scene.input.KeyCode;
 
-/** Movimentação, colisão circular e interações com móveis. */
 public class JogadorController {
     public static final double RAIO_JOGADOR = 0.20;
     private static final double DISTANCIA_INTERACAO = 1.55;
@@ -28,11 +27,6 @@ public class JogadorController {
         return resultado;
     }
 
-    /**
-     * Movimentação relativa ao olhar do jogador. O teclado NUNCA gira a
-     * câmera: W/↑ avança, S/↓ recua, A/← vai à esquerda, D/→ à direita.
-     * As diagonais têm a mesma velocidade do movimento em linha reta.
-     */
     public void atualizar(double dt) {
         if (jogador.isEscondido()) {
             return;
@@ -53,13 +47,11 @@ public class JogadorController {
         double normalizacao = Math.hypot(frente, lado);
         double distancia = jogador.getVelocidade() * dt / normalizacao;
 
-        // Vetor "frente": (cos, sin); vetor "direita": (-sin, cos).
         double dx = (frente * cos - lado * sin) * distancia;
         double dy = (frente * sin + lado * cos) * distancia;
         moverComColisao(dx, dy);
     }
 
-    /** Divide passos grandes para impedir atravessar paredes e móveis. */
     public void moverComColisao(double dx, double dy) {
         if (jogador.isEscondido()) return;
         int passos = Math.max(1, (int) Math.ceil(Math.hypot(dx, dy) / 0.07));
@@ -77,7 +69,6 @@ public class JogadorController {
         }
     }
 
-    /** E abre, entra ou sai do armário; também permite esconder-se sob uma cama. */
     public void interagir() {
         if (jogador.isEscondido()) {
             sairDoArmario();
@@ -110,7 +101,6 @@ public class JogadorController {
         }
     }
 
-    /** F fecha apenas armários que estejam abertos e vazios. */
     public void fecharArmario() {
         if (jogador.isEscondido()) {
             mensagem = "Saia do esconderijo primeiro.";
@@ -124,7 +114,6 @@ public class JogadorController {
         }
     }
 
-    /** Localiza o móvel à frente sem atravessar paredes. */
     public ObjetoMapa getAlvoInteracao() {
         if (jogador.isEscondido()) return jogador.getArmarioAtual();
 
@@ -136,7 +125,7 @@ public class JogadorController {
         double melhorDistancia = DISTANCIA_INTERACAO + 1;
 
         for (ObjetoMapa objeto : mapa.getObjetos()) {
-            // Armários só são operados pelo lado da porta, não por trás.
+
             if (objeto.getTipo() == TipoObjeto.ARMARIO) {
                 double ladoFrente = (x - objeto.getCentroX()) * objeto.getFrenteX()
                         + (y - objeto.getCentroY()) * objeto.getFrenteY();
@@ -182,7 +171,7 @@ public class JogadorController {
     }
 
     private void entrarNoArmario(ObjetoMapa armario) {
-        // Verifica a posição de saída *antes* de entrar.
+
         if (!mapa.livreParaCirculo(jogador.getX(), jogador.getY(), RAIO_JOGADOR)) {
             mensagem = "Não há um local seguro para entrar.";
             return;
@@ -192,8 +181,7 @@ public class JogadorController {
     }
 
     private void sairDoArmario() {
-        // Dentro do móvel a câmera colide com sua estrutura. A saída precisa
-        // ser validada na posição guardada, não na posição interna atual.
+
         if (!mapa.livreParaCirculo(jogador.getSaidaX(),
                 jogador.getSaidaY(), RAIO_JOGADOR)) {
             mensagem = "Saída bloqueada. Não é possível sair agora.";

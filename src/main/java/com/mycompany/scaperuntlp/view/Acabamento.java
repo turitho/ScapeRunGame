@@ -2,10 +2,10 @@ package com.mycompany.scaperuntlp.view;
 
 import java.util.Random;
 
-/** Texturas repetíveis criadas uma vez. As coordenadas são do mundo, não da tela. */
 final class Acabamento {
     static final int[] MADEIRA=new int[512*512], TETO=new int[512*512], LADRILHO=new int[512*512];
     static final int[] PAPEL=new int[256*256], TAPETE=new int[256*256];
+    static final byte[] PAPEL_COLUNA=new byte[256*256];
     static {
         Random r=new Random(731);
         for(int y=0;y<512;y++)for(int x=0;x<512;x++){
@@ -22,6 +22,7 @@ final class Acabamento {
                 int flor=Math.abs(u)+Math.abs(v);
                 int mancha=(int)(6*Math.sin(x*.06+y*.02)+4*Math.cos(y*.11-x*.04));
                 PAPEL[y*256+x]=ru+mancha-(flor<8||Math.abs(flor-23)<2||x%64<3?19:0);
+                PAPEL_COLUNA[x*256+y]=(byte)PAPEL[y*256+x];
                 int borda=Math.min(Math.min(x,255-x),Math.min(y,255-y));
                 TAPETE[y*256+x]=cor(borda<4||borda>9&&borda<13||flor==23||flor<6?0xAA8354:0x73332D,ru);
             }

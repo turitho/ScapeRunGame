@@ -3,7 +3,6 @@ package com.mycompany.scaperuntlp.view;
 import com.mycompany.scaperuntlp.model.MapaJogo;
 import java.util.Arrays;
 
-/** DDA no mapa 2D. Marca só as primeiras paredes vistas pelos raios da câmera. */
 final class RaycastRenderer {
     private final boolean[][] visivel = new boolean[MapaJogo.ALTURA][MapaJogo.LARGURA];
 
@@ -18,8 +17,17 @@ final class RaycastRenderer {
             double passoX = Math.abs(1 / dx), passoY = Math.abs(1 / dy);
             double tx = dx == 0 ? Double.POSITIVE_INFINITY : (dx < 0 ? x-cx : cx+1-x) * passoX;
             double ty = dy == 0 ? Double.POSITIVE_INFINITY : (dy < 0 ? y-cy : cy+1-y) * passoY;
-            while (!mapa.celulaParede(cx, cy)) {
+            double entrada=0;
+            while (mapa.interna(cx,cy)) {
                 visivel[cy][cx] = true;
+                var porta=mapa.portaEm(cx,cy);
+                if (mapa.celulaParede(cx,cy) || porta!=null && !porta.visor() && porta.etapa()==0) {
+
+                    boolean h=mapa.horizontal(cx,cy);
+                    double t=h?(cy+.5-y)/dy:(cx+.5-x)/dx;
+                    if(t>=entrada && t<=Math.min(tx,ty)) break;
+                }
+                entrada=Math.min(tx,ty);
                 if (tx < ty) { tx += passoX; cx += sx; }
                 else { ty += passoY; cy += sy; }
             }
@@ -28,8 +36,8 @@ final class RaycastRenderer {
     }
 
     boolean alcanca(double x0, double y0, double x1, double y1) {
-        for (int y=(int)y0; y<=(int)y1; y++)
-            for (int x=(int)x0; x<=(int)x1; x++)
+        for (int y=Math.max(0,(int)y0); y<=Math.min(visivel.length-1,(int)y1); y++)
+            for (int x=Math.max(0,(int)x0); x<=Math.min(visivel[y].length-1,(int)x1); x++)
                 if (visivel[y][x]) return true;
         return false;
     }

@@ -7,8 +7,10 @@
     <VBox fx:id="pausa" visible="false" alignment="CENTER" spacing="14" styleClass="pausa" maxWidth="530" maxHeight="535">
         <Label text="Partida pausada" styleClass="painel"/>
         <Label text="Shift  correr     •     Ctrl  andar em silêncio     •     R  lançar moeda" styleClass="legenda"/>
-        <Label text="Q  lanterna     •     E  usar     •     M  planta     •     V  som" styleClass="legenda"/>
-        <Label text="F2  FPS     •     F3  qualidade     •     I  inventário     •     L  loja" styleClass="legenda"/>
+        <Label text="Q lanterna   •   E usar   •   Ctrl + E porta silenciosa   •   V som" styleClass="legenda"/>
+        <Label text="F1 texto   •   F2 FPS   •   F3 manual   •   F4 auto   •   I inventário   •   L loja" styleClass="legenda"/>
+        <Label fx:id="audio" text="Volume" styleClass="legenda"/>
+        <Slider fx:id="volume" min="0" max="100" value="75" maxWidth="290"/>
         <Button text="Retomar" onAction="#retomar" styleClass="principal" maxWidth="300" cancelButton="true"/>
         <Button text="Inventário" onAction="#inventario" maxWidth="300"/>
         <Button text="Loja" onAction="#loja" maxWidth="300"/>

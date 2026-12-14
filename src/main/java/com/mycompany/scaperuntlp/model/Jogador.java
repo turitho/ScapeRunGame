@@ -1,12 +1,11 @@
 package com.mycompany.scaperuntlp.model;
 
-/** Dados do personagem: posição, direção e esconderijo ativo. */
 public class Jogador {
 
     private double x = 3.5;
     private double y = 3.5;
     private double angulo;
-    private double inclinacaoCamera; // pitch: positiva = olhar para cima
+    private double inclinacaoCamera;
     private static final double INCLINACAO_MAXIMA = Math.toRadians(50);
 
     private double velocidade = 3.0;
@@ -39,21 +38,15 @@ public class Jogador {
         inclinacaoCamera = 0;
     }
 
-    /** Altera a direção horizontal da câmera (yaw). */
     public void girar(double diferenca) {
         angulo += diferenca;
     }
 
-    /** Altera a inclinação vertical da câmera, sem virar de cabeça para baixo. */
     public void inclinar(double diferenca) {
         inclinacaoCamera = Math.max(-INCLINACAO_MAXIMA,
                 Math.min(INCLINACAO_MAXIMA, inclinacaoCamera + diferenca));
     }
 
-    /**
-     * Guarda o local seguro de saída e COLOCA a câmera dentro do armário.
-     * O deslocamento é real no Model, não um efeito aplicado sobre a tela.
-     */
     public void entrarNoArmario(ObjetoMapa armario, double xSeguro, double ySeguro) {
         if (isEscondido()) {
             return;
@@ -66,7 +59,6 @@ public class Jogador {
         inclinacaoAntesDeEsconder = inclinacaoCamera;
         armarioAtual = armario;
 
-        // A câmera passa para o centro interno, olhando para a porta.
         x = armario.getCentroX();
         y = armario.getCentroY();
         angulo = Math.atan2(armario.getFrenteY(), armario.getFrenteX());
@@ -74,7 +66,6 @@ public class Jogador {
         inclinacaoCamera = 0;
     }
 
-    /** Retorna exatamente à posição e à orientação salvas na entrada. */
     public void sairDoArmario() {
         if (!isEscondido()) {
             return;

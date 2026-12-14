@@ -5,7 +5,6 @@ import javafx.scene.canvas.*;
 import javafx.scene.paint.*;
 import java.util.Random;
 
-/** Cenário do menu desenhado no Canvas, sem necessidade de arquivos externos. */
 public class CasaView extends Canvas {
     private final GraphicsContext g = getGraphicsContext2D();
     private final AnimationTimer animacao = new AnimationTimer() {

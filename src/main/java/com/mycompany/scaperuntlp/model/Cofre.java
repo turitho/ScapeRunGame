@@ -2,7 +2,6 @@ package com.mycompany.scaperuntlp.model;
 
 import java.util.*;
 
-/** Cada bilhete dá uma pista parcial. A regra só aparece no painel do cofre. */
 public class Cofre {
     public final ObjetoMapa bilhete, caixa;
     public final String origem, destino, regra, pista;

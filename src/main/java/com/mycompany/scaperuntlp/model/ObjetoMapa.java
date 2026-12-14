@@ -1,13 +1,16 @@
 package com.mycompany.scaperuntlp.model;
 
-/** Móvel com dimensões, orientação e estados próprios. */
 public class ObjetoMapa {
 
     public enum EstadoArmario { FECHADO, ABERTO, OCUPADO }
 
+    private double ajusteX,ajusteY;
+    private Runnable alteracao=()->{};
+    void aoAlterar(Runnable ouvinte){alteracao=ouvinte;}
+    void deslocar(double dx,double dy){ajusteX+=dx;ajusteY+=dy;alteracao.run();}
     private boolean utilizado;
     public boolean utilizado() { return utilizado; }
-    public void usar() { utilizado = true; }
+    public void usar() { if(!utilizado){utilizado=true;alteracao.run();} }
 
     private final TipoObjeto tipo;
     private final int x;
@@ -15,7 +18,7 @@ public class ObjetoMapa {
     private double alturaRelativa;
     private double largura;
     private double profundidade;
-    private int rotacao; // 0, 90, 180 ou 270 graus.
+    private int rotacao;
     private EstadoArmario estadoArmario = EstadoArmario.FECHADO;
 
     public ObjetoMapa(TipoObjeto tipo, int x, int y) {
@@ -37,9 +40,9 @@ public class ObjetoMapa {
     public TipoObjeto getTipo() { return tipo; }
     public int getX() { return x; }
     public int getY() { return y; }
-    public double getCentroX() { return x + 0.5; }
-    public double getCentroY() { return y + 0.5; }
-    /** Direção para fora da frente do armário, considerando sua rotação. */
+    public double getCentroX() { return x + 0.5 + ajusteX; }
+    public double getCentroY() { return y + 0.5 + ajusteY; }
+
     public double getFrenteX() {
         switch (rotacao) {
             case 90: return -1;
@@ -62,21 +65,21 @@ public class ObjetoMapa {
 
     public void setAlturaRelativa(double altura) {
         validarDimensao(altura, 0.08, 2.0);
-        this.alturaRelativa = altura;
+        this.alturaRelativa = altura; alteracao.run();
     }
 
     public void setDimensoes(double largura, double profundidade) {
         validarDimensao(largura, 0.15, 2.5);
         validarDimensao(profundidade, 0.15, 2.5);
         this.largura = largura;
-        this.profundidade = profundidade;
+        this.profundidade = profundidade; alteracao.run();
     }
 
     public void setRotacao(int graus) {
         if (graus % 90 != 0) {
             throw new IllegalArgumentException("Rotação deve ser múltipla de 90.");
         }
-        this.rotacao = ((graus % 360) + 360) % 360;
+        this.rotacao = ((graus % 360) + 360) % 360; alteracao.run();
     }
 
     private static void validarDimensao(double valor, double minimo, double maximo) {
@@ -103,7 +106,6 @@ public class ObjetoMapa {
                 && py >= getMinY() && py <= getMaxY();
     }
 
-    /** Colisão entre um círculo (jogador) e o retângulo do móvel. */
     public boolean colideComCirculo(double px, double py, double raio) {
         if (raio == 0) return contem(px, py);
         double proximoX = Math.max(getMinX(), Math.min(px, getMaxX()));
@@ -119,13 +121,13 @@ public class ObjetoMapa {
 
     public void abrir() {
         if (tipo == TipoObjeto.ARMARIO && estadoArmario == EstadoArmario.FECHADO) {
-            estadoArmario = EstadoArmario.ABERTO;
+            estadoArmario = EstadoArmario.ABERTO; alteracao.run();
         }
     }
 
     public void fechar() {
         if (tipo == TipoObjeto.ARMARIO && estadoArmario == EstadoArmario.ABERTO) {
-            estadoArmario = EstadoArmario.FECHADO;
+            estadoArmario = EstadoArmario.FECHADO; alteracao.run();
         }
     }
 
@@ -137,15 +139,14 @@ public class ObjetoMapa {
         if (tipo != TipoObjeto.ARMARIO || estadoArmario != EstadoArmario.ABERTO) {
             throw new IllegalStateException("O armário precisa estar aberto e vazio.");
         }
-        estadoArmario = EstadoArmario.OCUPADO;
+        estadoArmario = EstadoArmario.OCUPADO; alteracao.run();
     }
 
     public void desocupar() {
         if (estadoArmario == EstadoArmario.OCUPADO) {
-            estadoArmario = EstadoArmario.ABERTO;
+            estadoArmario = EstadoArmario.ABERTO; alteracao.run();
         }
     }
 
-    /** Mesmo aberto, o armário físico continua bloqueando o movimento. */
     public boolean isSolido() { return true; }
 }

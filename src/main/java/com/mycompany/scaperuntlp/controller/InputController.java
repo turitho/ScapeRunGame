@@ -11,7 +11,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.robot.Robot;
 import javafx.stage.Window;
 
-/** Centraliza a leitura do teclado e do mouse, sem alterar as regras do jogo. */
 public class InputController {
 
     private final Set<KeyCode> pressionadas = new HashSet<>();
@@ -42,14 +41,12 @@ public class InputController {
         cena.addEventHandler(KeyEvent.KEY_RELEASED, evento ->
                 pressionadas.remove(evento.getCode()));
 
-        // Clique esquerdo captura o mouse para olhar continuamente.
         cena.addEventHandler(MouseEvent.MOUSE_PRESSED, evento -> {
             if (ativo && evento.getButton() == MouseButton.PRIMARY) {
                 capturarMouse();
             }
         });
 
-        // MOUSE_DRAGGED cobre o deslocamento enquanto o clique ainda está pressionado.
         cena.addEventHandler(MouseEvent.MOUSE_MOVED, this::registrarMovimentoMouse);
         cena.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::registrarMovimentoMouse);
 
@@ -60,11 +57,9 @@ public class InputController {
             return;
         }
 
-        // O evento usa coordenadas de tela para comparar com a posição do Robot.
         double deltaX = evento.getScreenX() - centroTelaX();
         double deltaY = evento.getScreenY() - centroTelaY();
 
-        // Ignora o evento artificial produzido quando o Robot volta ao centro.
         if (Math.abs(deltaX) < 0.8 && Math.abs(deltaY) < 0.8) {
             return;
         }
@@ -117,14 +112,12 @@ public class InputController {
         return janela.getY() + cena.getY() + cena.getHeight() / 2.0;
     }
 
-    /** Lê o deslocamento horizontal acumulado desde o quadro anterior. */
     public double consumirMovimentoMouseX() {
         double deltaX = movimentoMouseX;
         movimentoMouseX = 0;
         return deltaX;
     }
 
-    /** Deslocamento vertical: positivo quando o mouse desce na tela. */
     public double consumirMovimentoMouseY() {
         double deltaY = movimentoMouseY;
         movimentoMouseY = 0;

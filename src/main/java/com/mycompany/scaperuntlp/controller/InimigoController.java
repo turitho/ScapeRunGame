@@ -4,7 +4,6 @@ import com.mycompany.scaperuntlp.model.*;
 import java.util.Arrays;
 import static com.mycompany.scaperuntlp.model.Inimigo.Estado.*;
 
-/** Busca em largura nas células transitáveis, com deslocamento contínuo entre elas. */
 public class InimigoController {
     private static final double RAIO = 0.20;
     private static final int L = MapaJogo.LARGURA;
@@ -25,7 +24,15 @@ public class InimigoController {
     private final int[] anterior = new int[fila.length];
     private final boolean[] livre = new boolean[fila.length];
     private boolean garagem;
+    private long objetosNaGrade;
     private int ponto;
+    private double esperaPorta;
+    private MapaJogo.Portal obstaculo, portaOuvida;
+    public MapaJogo.Portal consumirPorta(){
+        var p=portaOuvida;
+        portaOuvida=null;
+        return p;
+    }
     private double busca, recalcular, passoX, passoY;
 
     public InimigoController(Inimigo inimigo, Jogador jogador, MapaJogo mapa) {
@@ -38,9 +45,11 @@ public class InimigoController {
     }
 
     private void atualizarGrade() {
+        portasNaGrade=Long.MIN_VALUE;
         garagem = mapa.garagemAberta();
+        objetosNaGrade = mapa.versaoObjetos();
         for (int i = 0; i < livre.length; i++)
-            livre[i] = mapa.livreParaCirculo(i % L + .5, i / L + .5, RAIO);
+            livre[i] = mapa.livreNaRota(i % L + .5, i / L + .5, RAIO);
     }
 
     private void patrulhar() {
@@ -67,14 +76,40 @@ public class InimigoController {
         patrulhar();
     }
 
+    private ObjetoMapa armarioVisto;
+    private double entradaX,entradaY;
+    public void viuEntrar(ObjetoMapa armario,double x,double y){
+        armarioVisto=armario;entradaX=x;entradaY=y;
+        investigar(x,y);
+    }
+    public boolean inspecionouArmario(){
+        if(armarioVisto==null)return false;
+        if(jogador.getArmarioAtual()!=armarioVisto){armarioVisto=null;return false;}
+        if(distancia(inimigo.getX(),inimigo.getY(),entradaX,entradaY)>.62)return false;
+        armarioVisto=null;
+        return true;
+    }
+    private void abandonarBusca(){
+        double maior=-1;
+        for(int i=0;i<rota.length;i++){
+            double d=distancia(rota[i][0],rota[i][1],inimigo.getDestinoX(),inimigo.getDestinoY());
+            if(d>maior){maior=d;ponto=i;}
+        }
+        armarioVisto=null;
+        patrulhar();
+    }
+    public boolean podeVer(boolean iluminado,boolean furtivo){
+        double alcance=inimigo.getEstado()==PERSEGUINDO?inimigo.getRaioFuga():
+            inimigo.getRaioDeteccao()*(iluminado?1.35:furtivo?.57:.84);
+        return !jogador.isEscondido() && distanciaJogador()<=alcance &&
+            mapa.linhaDeVisao(inimigo.getX(),inimigo.getY(),jogador.getX(),jogador.getY());
+    }
     public void atualizar(double dt) { atualizar(dt,false,false); }
 
     public void atualizar(double dt,boolean iluminado,boolean furtivo) {
-        if (garagem != mapa.garagemAberta()) atualizarGrade();
+        if (garagem != mapa.garagemAberta() || objetosNaGrade != mapa.versaoObjetos()) atualizarGrade();
         double x = inimigo.getX(), y = inimigo.getY();
-        double alcance = inimigo.getEstado() == PERSEGUINDO ? inimigo.getRaioFuga() : inimigo.getRaioDeteccao() * (iluminado ? 1.35 : furtivo ? .57 : .84);
-        if (!jogador.isEscondido() && distanciaJogador() <= alcance
-                && mapa.linhaDeVisao(x, y, jogador.getX(), jogador.getY())) {
+        if (podeVer(iluminado,furtivo)) {
             inimigo.setEstado(PERSEGUINDO);
             inimigo.orientar(jogador.getX()-x,jogador.getY()-y);
             inimigo.setDestino(jogador.getX(), jogador.getY());
@@ -85,7 +120,7 @@ public class InimigoController {
         if (inimigo.getEstado() == PROCURANDO) {
             busca -= dt;
             if (d < .5) busca = Math.min(busca, 2);
-            if (busca <= 0) patrulhar();
+            if (busca <= 0) abandonarBusca();
             else if (d < .5) {
                 double angulo = inimigo.corpo()+Math.sin(busca*3.14)*1.12;
                 inimigo.orientar(Math.cos(angulo),Math.sin(angulo));
@@ -105,8 +140,26 @@ public class InimigoController {
         double velocidade = inimigo.getVelocidade() * (inimigo.getEstado() == PATRULHANDO ? .76 : 1);
         double escala = Math.min(1, velocidade * dt / dist);
         double dx = (passoX - x) * escala, dy = (passoY - y) * escala;
-        if (mapa.livreParaCirculo(x + dx, y + dy, RAIO)) inimigo.mover(dx, dy);
-        else recalcular = 0;
+        if (mapa.livreParaCirculo(x + dx, y + dy, RAIO)) {
+            if(obstaculo!=null)obstaculo.sinalizar(false);
+            obstaculo=null;
+            inimigo.mover(dx, dy);
+        } else {
+            for(var porta:mapa.portais()){
+                if(!porta.bloqueia() || !porta.ocupada(x+dx,y+dy,RAIO))continue;
+                if(obstaculo!=porta){
+                    if(obstaculo!=null)obstaculo.sinalizar(false);
+                    obstaculo=porta;esperaPorta=.72;
+                }
+                porta.sinalizar(!porta.aberta());
+                esperaPorta-=dt;
+                if(esperaPorta<=0 && !porta.aberta()){porta.sinalizar(false);porta.abrirDe(x,y);portaOuvida=porta;}
+                return;
+            }
+            if(mapa.livreParaCirculo(x+dx,y,RAIO))inimigo.mover(dx,0);
+            else if(mapa.livreParaCirculo(x,y+dy,RAIO))inimigo.mover(0,dy);
+            recalcular=0;
+        }
     }
 
     public double distanciaJogador() {
@@ -115,6 +168,7 @@ public class InimigoController {
 
     public boolean alcancou() {
         return !jogador.isEscondido() && distanciaJogador() < .55
+                && mapa.linhaSemParede(inimigo.getX(),inimigo.getY(),jogador.getX(),jogador.getY())
                 && livreAte(jogador.getX(), jogador.getY());
     }
 
@@ -126,14 +180,35 @@ public class InimigoController {
         double px = inimigo.getX(), py = inimigo.getY();
         int n = (int) Math.ceil(distancia(px, py, x, y) / .08);
         for (int i = 1; i <= n; i++)
-            if (!mapa.livreParaCirculo(px + (x-px)*i/n, py + (y-py)*i/n, RAIO)) return false;
+            if (!mapa.livreNaRota(px + (x-px)*i/n, py + (y-py)*i/n, RAIO)) return false;
         return true;
+    }
+
+    private final byte[] ligacoes=new byte[L*L*2];
+    private long portasNaGrade=Long.MIN_VALUE;
+    private boolean ligacaoLivre(int origem,int destino){
+        int indice=2*Math.min(origem,destino)+(Math.abs(destino-origem)==1?0:1);
+        if(ligacoes[indice]!=0)return ligacoes[indice]==1;
+        boolean livre=verificarLigacao(origem,destino);
+        ligacoes[indice]=(byte)(livre?1:2);
+        return livre;
+    }
+    private boolean verificarLigacao(int origem,int destino){
+        double x=origem%L+.5,y=origem/L+.5;
+        double dx=(destino%L+.5-x)*.25,dy=(destino/L+.5-y)*.25;
+        return mapa.livreNaRota(x+dx,y+dy,RAIO)
+                && mapa.livreNaRota(x+2*dx,y+2*dy,RAIO)
+                && mapa.livreNaRota(x+3*dx,y+3*dy,RAIO);
     }
 
     private void proximoPasso() {
         passoX = inimigo.getDestinoX();
         passoY = inimigo.getDestinoY();
         if (livreAte(passoX, passoY)) return;
+        if(portasNaGrade!=mapa.versaoPortas()){
+            Arrays.fill(ligacoes,(byte)0);
+            portasNaGrade=mapa.versaoPortas();
+        }
         Arrays.fill(anterior, -1);
         int inicio = 0, fim = 0;
         int cx = (int) inimigo.getX(), cy = (int) inimigo.getY();
@@ -155,7 +230,7 @@ public class InimigoController {
             if (d < .5) break;
             for (int delta : PASSOS) {
                 int vizinho = atual + delta;
-                if (livre[vizinho] && anterior[vizinho] == -1) {
+                if (livre[vizinho] && anterior[vizinho] == -1 && ligacaoLivre(atual,vizinho)) {
                     anterior[vizinho] = atual;
                     fila[fim++] = vizinho;
                 }

@@ -2,7 +2,6 @@ package com.mycompany.scaperuntlp.model;
 
 import java.util.*;
 
-/** As três pistas mudam a cada partida. O painel pede uma ordem diferente em cada rodada. */
 public class Puzzle {
     public static final List<String> SIMBOLOS = List.of("Lua", "Sol", "Olho");
     private final List<Integer> digitos = new ArrayList<>();

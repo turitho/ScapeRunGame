@@ -3,6 +3,7 @@ package com.mycompany.scaperuntlp.controller;
 import com.mycompany.scaperuntlp.model.*;
 import com.mycompany.scaperuntlp.view.JogoView;
 import javafx.animation.AnimationTimer;
+import static com.mycompany.scaperuntlp.view.SomCasa.Efeito.*;
 import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
@@ -12,6 +13,10 @@ import static javafx.scene.input.KeyCode.*;
 public class JogoController {
     @FXML private JogoView mundo;
     @FXML private VBox pausa;
+    @FXML private javafx.scene.control.Slider volume;
+    @FXML private javafx.scene.control.Label audio;
+    private double distanciaPasso;
+    private boolean avisouAudio;
     private final Navegador nav;
     private final GameState estado;
     private final InputController input = new InputController();
@@ -43,6 +48,16 @@ public class JogoController {
 
     void iniciar(Scene cena) {
         this.cena = cena;
+        mundo.modoAutomatico();
+        mundo.ampliarHud(nav.hudAmpliado);
+        volume.setValue(nav.volume);
+        som.volume(nav.volume);
+        if(nav.mudo)som.alternar();
+        volume.valueProperty().addListener((o,a,b)->{
+            nav.volume=b.doubleValue();
+            som.volume(nav.volume);
+            audio.setText(som.estado());
+        });
         som.iniciar();
         input.conectar(cena);
         nav.palco.focusedProperty().addListener(foco);
@@ -66,6 +81,7 @@ public class JogoController {
     void pausar() {
         if (!ativo || fimCaptura>0) return;
         suspender();
+        audio.setText(som.estado());
         pausa.setVisible(true);
     }
 
@@ -95,14 +111,24 @@ public class JogoController {
             if(fimCaptura<=0) nav.concluir(Resultado.Fim.CAPTURA);
             return;
         }
-        if(input.consumirAcao(V)) estado.avisar(som.alternar()?"Som ligado":"Som desligado");
+        if(input.consumirAcao(V)){nav.mudo=!som.alternar();estado.avisar(som.estado());}
+        if(som.indisponivel()!=avisouAudio){
+            avisouAudio=som.indisponivel();
+            estado.avisar(avisouAudio?"Sem saída de áudio. Reconecte o dispositivo.":som.estado());
+        }
+        estado.mapa.animarPortas(Math.min(.1,dt),estado.jogador,estado.inimigoPresente()?estado.inimigo:null);
+        if(input.consumirAcao(F1)){
+            nav.hudAmpliado=!nav.hudAmpliado;
+            mundo.ampliarHud(nav.hudAmpliado);
+        }
         if(input.consumirAcao(F2)) mundo.diagnostico();
         if (input.consumirAcao(ESCAPE)) { pausar(); return; }
         if (input.consumirAcao(I)) { inventario(); return; }
         if (input.consumirAcao(L)) { loja(); return; }
         if (input.consumirAcao(M)) planta = !planta;
-        if (input.consumirAcao(Q)) mundo.alternarLanterna();
+        if (input.consumirAcao(Q)) { mundo.alternarLanterna(); som.emitir(LANTERNA); }
         if (input.consumirAcao(F3)) { mundo.alternarQualidade(); estado.avisar(mundo.qualidade()); }
+        if (input.consumirAcao(F4)) { mundo.modoAutomatico(); estado.avisar(mundo.qualidade()); }
         estado.avancar(dt);
         if (estado.resultado() != null) { nav.concluir(estado.resultado().fim()); return; }
         Jogador j = estado.jogador;
@@ -110,18 +136,38 @@ public class JogoController {
         boolean usar = input.consumirInteracao(), espaco = input.consumirAcao(SPACE);
         boolean fechar = input.consumirAcao(F);
         boolean moeda=input.consumirAcao(R), furtivo=input.pressionada(CONTROL);
-        if(usar || fechar) som.ranger();
+        int geradoresAntes=estado.geradores();
         int numero = 0;
         for (int k=0; k<9; k++)
             if (input.consumirAcao(NUMEROS[k]) | input.consumirAcao(NUMPAD[k])) numero = k+1;
         MapaJogo anteriorMapa = estado.mapa;
         if (estado.painel()!=null) {
             if (usar) estado.fecharPainel();
-            else if (numero != 0) estado.digitar(numero);
-            if (estado.ouvir()) ia.investigar(j.getX(),j.getY());
+            else if (numero != 0) {
+                estado.digitar(numero);
+                som.emitir(estado.painel()==null?TRINCO:TECLA);
+            }
+            if (estado.ouvir()) {som.emitir(ERRO); ia.investigar(j.getX(),j.getY());}
         } else if (estado.reparando()) {
-            if (usar) estado.cancelarReparo();
-            else if (espaco && estado.testarReparo()) ia.investigar(j.getX(),j.getY());
+            if(estado.tipoReparo()==GameState.Reparo.MOTOR){
+                boolean ligado=input.pressionada(E);
+                if(fechar)estado.cancelarReparo();
+                else estado.acelerar(ligado,Math.min(.1,dt));
+                proximoRuido-=dt;
+                if(ligado && estado.rotacao()>.25 && proximoRuido<=0 && estado.inimigoPresente()
+                        && ia.distanciaJogador()<4+12*estado.rotacao()){
+                    proximoRuido=1;
+                    ia.investigar(j.getX(),j.getY());
+                }
+            }else if (usar) estado.cancelarReparo();
+            else if(estado.tipoReparo()==GameState.Reparo.BIBLIOTECA && numero>=1 && numero<=3){
+                if(estado.chave(numero)){som.emitir(ERRO);if(estado.inimigoPresente())ia.investigar(j.getX(),j.getY());}
+                else som.emitir(TECLA);
+            }
+            else if (espaco && estado.tipoReparo()==GameState.Reparo.OFICINA) {
+                if(estado.testarReparo()){ som.emitir(ERRO);ia.investigar(j.getX(),j.getY()); }
+                else som.emitir(REPARO);
+            }
         } else {
             if (!j.isEscondido()) {
                 j.girar(dx * .0025);
@@ -140,22 +186,55 @@ public class JogoController {
                 }
             }
             movimento.atualizar(Math.min(dt, .1) * (corrida ? 1.48 : furtivo ? .52 : 1));
+            distanciaPasso+=Math.hypot(x-j.getX(),y-j.getY());
+            if(distanciaPasso>1.12){
+                distanciaPasso-=1.12;
+                som.andar(corrida?1:furtivo?.18:.58);
+            }
             proximoRuido -= dt;
             if (corrida && (x!=j.getX() || y!=j.getY()) && proximoRuido<=0 && estado.inimigoPresente()) {
                 proximoRuido = 1;
-                if (ia.distanciaJogador()<16) ia.investigar(j.getX(),j.getY());
+                if (ia.distanciaJogador()<(estado.mapa.piso(x,y)==MapaJogo.Piso.TAPETE?9:16)) ia.investigar(j.getX(),j.getY());
             }
             if (usar) {
+                var porta=estado.mapa.portaNaMira(j);
                 var alvo = movimento.getAlvoInteracao();
-                if (j.isEscondido() || (alvo != null && (alvo.getTipo() == TipoObjeto.ARMARIO
-                        || alvo.getTipo() == TipoObjeto.CAMA))) movimento.interagir();
-                else estado.interagir(alvo);
+                if(porta!=null){
+                    boolean fecharPorta=porta.aberta();
+                    if(fecharPorta && !porta.fechar(j,estado.inimigoPresente()?estado.inimigo:null))
+                        estado.avisar("Passagem ocupada. Afaste-se para fechar.");
+                    else {
+                        if(!fecharPorta) porta.abrirDe(j.getX(),j.getY());
+                        som.porta(porta,j,fecharPorta,furtivo);
+                        if(!furtivo && estado.inimigoPresente() && ia.distanciaJogador()<7
+                                && estado.inimigo.getEstado()!=Inimigo.Estado.PERSEGUINDO)
+                            ia.investigar(porta.x()+.5,porta.y()+.5);
+                    }
+                } else if (j.isEscondido() || (alvo != null && (alvo.getTipo() == TipoObjeto.ARMARIO
+                        || alvo.getTipo() == TipoObjeto.CAMA))) {
+                    boolean viu=alvo!=null && alvo.getTipo()==TipoObjeto.ARMARIO && !j.isEscondido()
+                            && estado.inimigoPresente() && ia.podeVer(mundo.iluminado(),furtivo);
+                    double entradaX=j.getX(), entradaY=j.getY();
+                    movimento.interagir();
+                    if(viu && j.isEscondido())ia.viuEntrar(alvo,entradaX,entradaY);
+                    som.ranger();
+                } else if(alvo!=null) {
+                    estado.interagir(alvo);
+                    switch(alvo.getTipo()){
+                        case MESA, ANOTACAO -> som.emitir(PAPEL);
+                        case ESCADA -> som.emitir(ESCADA);
+                        case ESTANTE -> som.metal();
+                        case PORTA_PRINCIPAL, COFRE, GERADOR -> som.emitir(TRINCO);
+                        default -> { }
+                    }
+                }
                 planta = false;
             }
             if (fechar) movimento.fecharArmario();
             String msg = movimento.consumirMensagem();
             if (!msg.isEmpty()) estado.avisar(msg);
         }
+        if(estado.geradores()>geradoresAntes)som.emitir(GERADOR);
         if (estado.noFinal()) { nav.desafio(); return; }
         if (anteriorMapa != estado.mapa) {
             movimento = new JogadorController(j,estado.mapa,input);
@@ -163,10 +242,20 @@ public class JogoController {
             ia.investigar(j.getX(),j.getY());
         }
         if (estado.inimigoPresente()) ia.atualizar(Math.min(dt,.1),mundo.iluminado(),furtivo);
+        var ouvida=ia.consumirPorta();
+        if(ouvida!=null && Math.hypot(ouvida.x()+.5-j.getX(),ouvida.y()+.5-j.getY())<10) som.porta(ouvida,j,false,false);
         var i=estado.inimigo;
+        som.maquinas(estado.mapa,j);
+        som.ambiente(estado.mapa,j,i,estado.tipoReparo()==GameState.Reparo.MOTOR && input.pressionada(E)
+                ?.24+.76*estado.rotacao():0);
         som.atualizar(estado.inimigoPresente()?ia.distanciaJogador():30,
                 Math.atan2(i.getY()-j.getY(),i.getX()-j.getX())-j.getAngulo(),(int)(i.passos()/Math.PI));
-        if (estado.inimigoPresente() && ia.alcancou()) {
+        if(estado.inimigoPresente() && ia.inspecionouArmario()){
+            j.sairDoArmario();
+            estado.avisar("Ele viu você entrar no armário.");
+            if(estado.capturar())ia.afastar();
+            else {som.captura();fimCaptura=.84;return;}
+        } else if (estado.inimigoPresente() && ia.alcancou()) {
             if (estado.capturar()) ia.afastar();
             else { som.captura(); fimCaptura=.84; return; }
         }

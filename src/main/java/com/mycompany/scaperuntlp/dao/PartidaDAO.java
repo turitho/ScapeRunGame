@@ -24,7 +24,7 @@ public class PartidaDAO {
                 st.setInt(7, r.geradores());
                 st.setInt(8, r.segundos());
                 st.setInt(9, r.dificuldade());
-                // A mesma partida pode ser reenviada após uma falha de conexão.
+
                 if (st.executeUpdate() == 1) {
                     try (var saldo = c.prepareStatement("UPDATE jogadores SET pontos=pontos+? WHERE id=?")) {
                         saldo.setInt(1, r.pontos());
