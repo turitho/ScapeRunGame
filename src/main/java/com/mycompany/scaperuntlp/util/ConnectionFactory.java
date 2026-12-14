@@ -64,7 +64,10 @@ public final class ConnectionFactory {
             if (arquivo == null) throw new SQLException("criar_banco.sql ausente.");
             c.setAutoCommit(false);
             comando.execute("SELECT pg_advisory_xact_lock(71634209)");
-            comando.execute(new String(arquivo.readAllBytes(), StandardCharsets.UTF_8));
+            String script = new String(arquivo.readAllBytes(), StandardCharsets.UTF_8).stripLeading();
+            String criarBanco = "CREATE DATABASE scaperun;";
+            if (script.startsWith(criarBanco)) script = script.substring(criarBanco.length());
+            comando.execute(script);
             c.commit();
         } catch (IOException ex) {
             throw new SQLException("Erro ao ler criar_banco.sql.", ex);
