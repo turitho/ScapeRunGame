@@ -67,7 +67,18 @@ public final class ConnectionFactory {
             String script = new String(arquivo.readAllBytes(), StandardCharsets.UTF_8).stripLeading();
             String criarBanco = "CREATE DATABASE scaperun;";
             if (script.startsWith(criarBanco)) script = script.substring(criarBanco.length());
-            comando.execute(script);
+            for (String trecho : script.split(";")) {
+                String sql = trecho.strip();
+                if (sql.isEmpty()) continue;
+                var ponto = c.setSavepoint();
+                try {
+                    comando.execute(sql);
+                } catch (SQLException ex) {
+                    if (!"42P07".equals(ex.getSQLState())) throw ex;
+                    c.rollback(ponto);
+                }
+                c.releaseSavepoint(ponto);
+            }
             c.commit();
         } catch (IOException ex) {
             throw new SQLException("Erro ao ler criar_banco.sql.", ex);
