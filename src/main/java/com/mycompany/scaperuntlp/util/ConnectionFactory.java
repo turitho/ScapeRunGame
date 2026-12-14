@@ -59,15 +59,15 @@ public final class ConnectionFactory {
     }
 
     public static void preparar() throws SQLException {
-        try (var arquivo = ConnectionFactory.class.getResourceAsStream("/schema.sql");
+        try (var arquivo = ConnectionFactory.class.getResourceAsStream("/criar_banco.sql");
              var c = abrirParaInstalacao(); var comando = c.createStatement()) {
-            if (arquivo == null) throw new SQLException("schema.sql ausente.");
+            if (arquivo == null) throw new SQLException("criar_banco.sql ausente.");
             c.setAutoCommit(false);
             comando.execute("SELECT pg_advisory_xact_lock(71634209)");
             comando.execute(new String(arquivo.readAllBytes(), StandardCharsets.UTF_8));
             c.commit();
         } catch (IOException ex) {
-            throw new SQLException("Erro ao ler schema.sql.", ex);
+            throw new SQLException("Erro ao ler criar_banco.sql.", ex);
         }
     }
 
