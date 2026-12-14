@@ -9,7 +9,9 @@ public class Jogador {
     private double inclinacaoCamera; // pitch: positiva = olhar para cima
     private static final double INCLINACAO_MAXIMA = Math.toRadians(50);
 
-    private final double velocidade = 3.0;
+    private double velocidade = 3.0;
+    public void aplicarPerfil(Perfil perfil) { velocidade = 3 * (1 + 0.08 * perfil.nivel(Melhoria.PASSO)); }
+    public boolean sobCama() { return isEscondido() && armarioAtual.getTipo() == TipoObjeto.CAMA; }
 
     private ObjetoMapa armarioAtual;
     private double saidaX;
@@ -56,7 +58,7 @@ public class Jogador {
         if (isEscondido()) {
             return;
         }
-        armario.ocupar();
+        if (armario.getTipo() != TipoObjeto.CAMA) armario.ocupar();
 
         saidaX = xSeguro;
         saidaY = ySeguro;
@@ -68,6 +70,7 @@ public class Jogador {
         x = armario.getCentroX();
         y = armario.getCentroY();
         angulo = Math.atan2(armario.getFrenteY(), armario.getFrenteX());
+        if (sobCama()) angulo = Math.atan2(ySeguro - y, xSeguro - x);
         inclinacaoCamera = 0;
     }
 

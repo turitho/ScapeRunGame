@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.UpgradesController" alignment="CENTER" spacing="16">
+    <Label text="UPGRADES   /   EVOLUÇÃO DO PERFIL" styleClass="destaque"/>
+    <Label fx:id="titulo" text="Melhorias permanentes" styleClass="titulo"/>
+    <Label fx:id="resumo" text="A cada 100 de placar você recebe um ponto para a próxima partida."/>
+    <Label fx:id="saldo" styleClass="destaque"/>
+    <VBox fx:id="lista" spacing="10" maxWidth="735"/>
+    <HBox alignment="CENTER" spacing="16">
+        <Button text="Voltar ao menu" onAction="#menu" cancelButton="true"/>
+        <Button text="Nova partida" onAction="#jogar" styleClass="principal"/>
+    </HBox>
+</VBox>

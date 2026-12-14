@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import com.mycompany.scaperuntlp.view.*?>
+<Pane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.scaperuntlp.controller.MenuController" >
+    <CasaView mouseTransparent="true"/>
+    <VBox alignment="TOP_LEFT" layoutX="54" layoutY="53" spacing="1">
+        <Label text="A   Ú L T I M A   N O I T E" styleClass="destaque"/>
+        <Label text="Scape Run" styleClass="marca"/>
+    </VBox>
+    <VBox layoutX="54" layoutY="507" spacing="9" prefWidth="460">
+        <Label text="A luz se apagou às 03h17." styleClass="item"/>
+        <Label text="Alguém ainda anda no piso de cima. Encontre os diários, recupere a energia e fuja pela garagem." wrapText="true" maxWidth="442"/>
+    </VBox>
+    <VBox layoutX="613" layoutY="68" spacing="12" prefWidth="291">
+        <Label text="PERFIL DO JOGADOR" styleClass="destaque"/>
+        <TextField fx:id="nome" promptText="Digite seu nome" onAction="#jogar"/>
+        <CheckBox fx:id="treino" text="Treino sem salvar" styleClass="legenda"/>
+        <Region prefHeight="4"/>
+        <Button text="Jogar" styleClass="principal" maxWidth="Infinity" onAction="#jogar"/>
+        <Button text="Upgrades" maxWidth="Infinity" onAction="#upgrades"/>
+        <Button text="Ranking" maxWidth="Infinity" onAction="#ranking"/>
+        <Button text="Como jogar" maxWidth="Infinity" onAction="#controles"/>
+        <Button text="Créditos" maxWidth="Infinity" onAction="#creditos"/>
+        <Button text="Encerrar" maxWidth="Infinity" onAction="#sair"/>
+        <Label fx:id="erro" wrapText="true" maxWidth="287" styleClass="erro"/>
+    </VBox>
+</Pane>
